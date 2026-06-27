@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Crop Recommendation System</title>
+
+  <!-- Bootstrap 5.3 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Custom styles -->
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet" />
+</head>
+
+<body>
+
+<!-- ─── Navbar ──────────────────────────────────────────────────────────── -->
+<nav class="navbar navbar-expand-lg sticky-top shadow-sm" id="mainNav">
+  <div class="container">
+    <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#">
+      <span class="brand-icon">🌾</span>
+      <span>CropSense <span class="badge bg-success-subtle text-success-emphasis rounded-pill fs-6 fw-normal ms-1">AI</span></span>
+    </a>
+
+    <div class="d-flex align-items-center gap-3 ms-auto">
+      <!-- Model accuracy badge -->
+      <span class="badge rounded-pill d-none d-md-inline-flex align-items-center gap-1" id="accuracyBadge">
+        <i class="bi bi-cpu-fill"></i>
+        <span id="accuracyVal">{{ accuracy }}%</span> Accuracy
+      </span>
+
+      <!-- Dark mode toggle -->
+      <button class="btn btn-sm theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+        <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ─── Hero ─────────────────────────────────────────────────────────────── -->
+<header class="hero-section text-center py-5">
+  <div class="container py-3">
+    <div class="hero-badge mb-3 animate-fade-up">
+      <i class="bi bi-stars me-1"></i> AI-Powered Agriculture
+    </div>
+    <h1 class="display-4 fw-bold mb-3 animate-fade-up delay-1">
+      Smart Crop<br class="d-sm-none" />
+      <span class="text-gradient">Recommendation</span>
+    </h1>
+    <p class="lead text-muted mb-4 animate-fade-up delay-2">
+      Enter your soil &amp; climate data to get the best crop recommendation<br class="d-none d-md-block" />
+      powered by a Random Forest model trained on <strong>{{ n_samples }} samples</strong> across <strong>{{ n_classes }} crops</strong>.
+    </p>
+
+    <!-- Stats row -->
+    <div class="row justify-content-center g-3 mb-2 animate-fade-up delay-3">
+      <div class="col-4 col-md-2">
+        <div class="stat-card p-3 rounded-3">
+          <div class="stat-value fw-bold">{{ accuracy }}%</div>
+          <div class="stat-label">Accuracy</div>
+        </div>
+      </div>
+      <div class="col-4 col-md-2">
+        <div class="stat-card p-3 rounded-3">
+          <div class="stat-value fw-bold">{{ n_samples }}</div>
+          <div class="stat-label">Samples</div>
+        </div>
+      </div>
+      <div class="col-4 col-md-2">
+        <div class="stat-card p-3 rounded-3">
+          <div class="stat-value fw-bold">{{ n_classes }}</div>
+          <div class="stat-label">Crops</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ─── Main content ──────────────────────────────────────────────────────── -->
+<main class="container py-5">
+  <div class="row g-4 justify-content-center">
+
+    <!-- ── Input form ─────────────────────────────────────────────────────── -->
+    <div class="col-12 col-lg-5">
+      <div class="card shadow-card border-0 h-100 animate-slide-left">
+        <div class="card-header border-0 pb-0 pt-4 px-4">
+          <h5 class="fw-semibold mb-0 d-flex align-items-center gap-2">
+            <span class="icon-circle bg-success-subtle text-success-emphasis"><i class="bi bi-sliders"></i></span>
+            Soil &amp; Climate Parameters
+          </h5>
+          <p class="text-muted small mt-1 mb-0">Adjust sliders or type values directly</p>
+        </div>
+
+        <div class="card-body px-4 pb-4 pt-3">
+          <form id="cropForm" novalidate>
+
+            <!-- Soil nutrients group -->
+            <div class="param-group mb-3">
+              <div class="param-group-label mb-2"><i class="bi bi-layers-half me-1 text-warning"></i>Soil Nutrients (kg/ha)</div>
+
+              <div class="mb-3">
+                <label class="form-label d-flex justify-content-between">
+                  Nitrogen (N) <span class="badge bg-secondary-subtle text-secondary-emphasis" id="N-val">90</span>
+                </label>
+                <input type="range" class="form-range param-range" id="N" name="N" min="0" max="140" step="1" value="90" data-decimals="0" />
+                <input type="number" class="form-control form-control-sm mt-1 text-input" id="N-text" value="90" min="0" max="140" />
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label d-flex justify-content-between">
+                  Phosphorus (P) <span class="badge bg-secondary-subtle text-secondary-emphasis" id="P-val">42</span>
+                </label>
+                <input type="range" class="form-range param-range" id="P" name="P" min="0" max="145" step="1" value="42" data-decimals="0" />
+                <input type="number" class="form-control form-control-sm mt-1 text-input" id="P-text" value="42" min="0" max="145" />
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label d-flex justify-content-between">
+                  Potassium (K) <span class="badge bg-secondary-subtle text-secondary-emphasis" id="K-val">43</span>
+                </label>
+                <input type="range" class="form-range param-range" id="K" name="K" min="0" max="210" step="1" value="43" data-decimals="0" />
+                <input type="number" class="form-control form-control-sm mt-1 text-input" id="K-text" value="43" min="0" max="210" />
+              </div>
+            </div>
+
+            <!-- Climate group -->
+            <div class="param-group mb-3">
+              <div class="param-group-label mb-2"><i class="bi bi-thermometer-sun me-1 text-danger"></i>Climate Conditions</div>
+
+              <div class="mb-3">
+                <label class="form-label d-flex justify-content-between">
+                  Temperature (°C) <span class="badge bg-secondary-subtle text-secondary-emphasis" id="temperature-val">20.9</span>
+                </label>
+                <input type="range" class="form-range param-range" id="temperature" name="temperature" min="8" max="44" step="0.1" value="20.87" data-decimals="1" />
+                <input type="number" class="form-control form-control-sm mt-1 text-input" id="temperature-text" value="20.87" min="8" max="44" step="0.1" />
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label d-flex justify-content-between">
+                  Humidity (%) <span class="badge bg-secondary-subtle text-secondary-emphasis" id="humidity-val">82.0</span>
+                </label>
+                <input type="range" class="form-range param-range" id="humidity" name="humidity" min="14" max="100" step="0.1" value="82" data-decimals="1" />
+                <input type="number" class="form-control form-control-sm mt-1 text-input" id="humidity-text" value="82" min="14" max="100" step="0.1" />
+              </div>
+            </div>
+
+            <!-- Soil condition group -->
+            <div class="param-group mb-4">
+              <div class="param-group-label mb-2"><i class="bi bi-droplet-half me-1 text-primary"></i>Soil Condition</div>
+
+              <div class="mb-3">
+                <label class="form-label d-flex justify-content-between">
+                  pH Value <span class="badge bg-secondary-subtle text-secondary-emphasis" id="ph-val">6.50</span>
+                </label>
+                <input type="range" class="form-range param-range" id="ph" name="ph" min="3.5" max="10" step="0.01" value="6.50" data-decimals="2" />
+                <input type="number" class="form-control form-control-sm mt-1 text-input" id="ph-text" value="6.50" min="3.5" max="10" step="0.01" />
+                <!-- pH indicator bar -->
+                <div class="ph-bar mt-2 rounded-pill overflow-hidden position-relative" style="height:6px;">
+                  <div class="ph-indicator" id="ph-indicator"></div>
+                </div>
+                <div class="d-flex justify-content-between" style="font-size:10px;color:var(--text-muted)">
+                  <span>Acidic</span><span>Neutral</span><span>Alkaline</span>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label d-flex justify-content-between">
+                  Rainfall (mm) <span class="badge bg-secondary-subtle text-secondary-emphasis" id="rainfall-val">202.9</span>
+                </label>
+                <input type="range" class="form-range param-range" id="rainfall" name="rainfall" min="20" max="300" step="0.1" value="202.93" data-decimals="1" />
+                <input type="number" class="form-control form-control-sm mt-1 text-input" id="rainfall-text" value="202.93" min="20" max="300" step="0.1" />
+              </div>
+            </div>
+
+            <!-- Quick presets -->
+            <div class="mb-4">
+              <div class="param-group-label mb-2"><i class="bi bi-lightning-charge me-1 text-info"></i>Quick Presets</div>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm preset-btn" data-preset="rice">🌾 Rice</button>
+                <button type="button" class="btn btn-sm preset-btn" data-preset="maize">🌽 Maize</button>
+                <button type="button" class="btn btn-sm preset-btn" data-preset="banana">🍌 Banana</button>
+                <button type="button" class="btn btn-sm preset-btn" data-preset="apple">🍎 Apple</button>
+                <button type="button" class="btn btn-sm preset-btn" data-preset="coffee">☕ Coffee</button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-predict w-100 py-3 fw-semibold fs-5" id="predictBtn">
+              <span id="btnText"><i class="bi bi-magic me-2"></i>Recommend Crop</span>
+              <span id="btnSpinner" class="d-none">
+                <span class="spinner-border spinner-border-sm me-2" role="status"></span>Analysing...
+              </span>
+            </button>
+
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Results panel ───────────────────────────────────────────────────── -->
+    <div class="col-12 col-lg-7">
+
+      <!-- Placeholder (shown before any prediction) -->
+      <div id="placeholder" class="card shadow-card border-0 h-100 d-flex flex-column justify-content-center align-items-center text-center py-5 animate-slide-right">
+        <div class="placeholder-icon mb-3">🌱</div>
+        <h5 class="fw-semibold mb-2">Ready to Analyse</h5>
+        <p class="text-muted">Fill in the soil &amp; climate parameters on the left,<br />then click <strong>Recommend Crop</strong>.</p>
+        <div class="supported-crops mt-4">
+          <p class="text-muted small mb-2">Supported crops:</p>
+          <div class="d-flex flex-wrap gap-1 justify-content-center">
+            {% for cls in classes %}
+            <span class="badge rounded-pill crop-pill">{{ cls }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Results (hidden until prediction) -->
+      <div id="results" class="d-none animate-slide-right">
+
+        <!-- Top recommendation card -->
+        <div class="card shadow-card border-0 mb-4" id="topCard">
+          <div class="card-body p-4">
+            <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
+              <div>
+                <div class="text-muted small mb-1 fw-medium text-uppercase letter-spacing">Best Recommendation</div>
+                <h2 class="fw-bold mb-1 d-flex align-items-center gap-2">
+                  <span id="topEmoji" class="crop-emoji-lg">🌾</span>
+                  <span id="topCropName">-</span>
+                </h2>
+                <div class="d-flex align-items-center gap-2 mt-2">
+                  <div class="confidence-bar-wrap rounded-pill">
+                    <div class="confidence-bar rounded-pill" id="topConfBar" style="width:0%"></div>
+                  </div>
+                  <span class="fw-semibold text-success" id="topConfVal">-</span> confidence
+                </div>
+              </div>
+              <div class="result-badge" id="resultBadge">
+                <i class="bi bi-patch-check-fill text-success"></i>
+              </div>
+            </div>
+
+            <!-- Tip -->
+            <div class="tip-box mt-3 p-3 rounded-3">
+              <i class="bi bi-lightbulb-fill me-2 text-warning"></i>
+              <span id="cropTip">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top 3 alternatives -->
+        <div class="card shadow-card border-0 mb-4">
+          <div class="card-header border-0 pb-0 pt-3 px-4">
+            <h6 class="fw-semibold mb-0"><i class="bi bi-list-ol me-2 text-primary"></i>Top 3 Recommendations</h6>
+          </div>
+          <div class="card-body px-4 pb-4 pt-3">
+            <div id="top3List" class="d-flex flex-column gap-3"></div>
+          </div>
+        </div>
+
+        <!-- Feature importance chart -->
+        <div class="card shadow-card border-0">
+          <div class="card-header border-0 pb-0 pt-3 px-4">
+            <h6 class="fw-semibold mb-0"><i class="bi bi-bar-chart-fill me-2 text-info"></i>Feature Importance</h6>
+          </div>
+          <div class="card-body px-4 pb-4 pt-3">
+            <div id="featureChart" class="d-flex flex-column gap-2"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- ─── How it works ──────────────────────────────────────────────────────── -->
+<section class="how-section py-5">
+  <div class="container">
+    <h2 class="text-center fw-bold mb-5">How It Works</h2>
+    <div class="row g-4 justify-content-center">
+
+      <div class="col-12 col-sm-6 col-md-3">
+        <div class="how-card text-center p-4 rounded-4 h-100">
+          <div class="how-icon mb-3">📥</div>
+          <h6 class="fw-semibold">1. Input Data</h6>
+          <p class="text-muted small mb-0">Enter N, P, K, temperature, humidity, pH, and rainfall for your field.</p>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-md-3">
+        <div class="how-card text-center p-4 rounded-4 h-100">
+          <div class="how-icon mb-3">🌲</div>
+          <h6 class="fw-semibold">2. Random Forest</h6>
+          <p class="text-muted small mb-0">100 decision trees vote on the most likely crop for your conditions.</p>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-md-3">
+        <div class="how-card text-center p-4 rounded-4 h-100">
+          <div class="how-icon mb-3">📊</div>
+          <h6 class="fw-semibold">3. Probability</h6>
+          <p class="text-muted small mb-0">Each crop gets a confidence score; the top 3 are shown with insights.</p>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-md-3">
+        <div class="how-card text-center p-4 rounded-4 h-100">
+          <div class="how-icon mb-3">✅</div>
+          <h6 class="fw-semibold">4. Recommendation</h6>
+          <p class="text-muted small mb-0">You receive the best crop to grow with a farming tip for that crop.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ─── Footer ────────────────────────────────────────────────────────────── -->
+<footer class="footer-section py-4 mt-4 text-center text-muted small">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+      <span>🌾 CropSense AI &mdash; Smart Crop Recommendation System</span>
+      <span>Random Forest &bull; {{ n_classes }} Crops &bull; {{ n_samples }} Training Samples</span>
+    </div>
+  </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Custom JS -->
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+</body>
+</html>
